@@ -17,19 +17,22 @@ export async function startTrial(db: Db, userId: string) {
   });
 }
 
-/** What a payment or a code does: adds [days] to what is left (or to now), −1 = lifetime; the account becomes VIP. */
-export async function grantDays(db: Db, userId: string, days: number): Promise<License> {
+/**
+ * What a payment or a code does: adds [days] to what is left (or to now), −1 = lifetime; the account becomes VIP.
+ * [vip] false: days without VIP (a referral reward).
+ */
+export async function grantDays(db: Db, userId: string, days: number, { vip = true } = {}): Promise<License> {
   const current = await db.license.findUnique({ where: { userId } });
   if (days === -1 || current?.lifetime) {
     return db.license.upsert({
       where: { userId },
-      update: { lifetime: true, expiresAt: null, vip: true },
-      create: { userId, lifetime: true, vip: true },
+      update: { lifetime: true, expiresAt: null, ...(vip && { vip }) },
+      create: { userId, lifetime: true, vip },
     });
   }
   const base = Math.max(Date.now(), current?.expiresAt?.getTime() ?? 0);
   const expiresAt = new Date(base + days * DAY_MS);
-  return db.license.upsert({ where: { userId }, update: { expiresAt, vip: true }, create: { userId, expiresAt, vip: true } });
+  return db.license.upsert({ where: { userId }, update: { expiresAt, ...(vip && { vip }) }, create: { userId, expiresAt, vip } });
 }
 
 let privateKey: CryptoKey | undefined;
