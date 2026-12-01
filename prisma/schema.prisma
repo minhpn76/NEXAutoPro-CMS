@@ -50,6 +50,8 @@ model User {
   referredById    String?
   role            Role      @default(USER)
   locale          String    @default("en")
+  /// ISO country code, guessed from the phone's SIM at sign-up; the admin can change it
+  country         String?
   blockedAt       DateTime?
   createdAt       DateTime  @default(now())
   deletedAt       DateTime?
@@ -130,21 +132,37 @@ model Plan {
   orders Order[]
 }
 
+/// A market: its plans, prices and currency. One country is the default (unknown or switched-off countries fall back to it).
+model Country {
+  code      String   @id
+  name      String
+  currency  Currency
+  active    Boolean  @default(true)
+  isDefault Boolean  @default(false)
+  sort      Int      @default(0)
+
+  prices PlanPrice[]
+}
+
+/// A plan's price in one country, in the country's currency.
 model PlanPrice {
-  planId   String
-  currency Currency
+  planId      String
+  countryCode String
   /// Smallest unit: whole VND/THB/LAK, US cents
-  amount   BigInt
+  amount      BigInt
 
-  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  plan    Plan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  country Country @relation(fields: [countryCode], references: [code], onDelete: Cascade)
 
-  @@id([planId, currency])
+  @@id([planId, countryCode])
 }
 
 model Order {
   id              String      @id @default(cuid())
   userId          String
   planId          String
+  /// The country and currency the order was priced in
+  country         String
   currency        Currency
   amount          BigInt
   provider        String      @default("mock")

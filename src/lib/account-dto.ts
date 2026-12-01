@@ -12,6 +12,8 @@ export interface AccountDto {
   vip: boolean;
   referralCode: string;
   referredBy: string | null;
+  /** ISO code of the account's country (its default market) */
+  country: string | null;
 }
 
 export function toAccountDto(user: User & { referredBy?: User | null }, license: License | null): AccountDto {
@@ -22,6 +24,7 @@ export function toAccountDto(user: User & { referredBy?: User | null }, license:
     vip: license?.vip ?? false,
     referralCode: user.referralCode,
     referredBy: user.referredBy?.referralCode ?? null,
+    country: user.country,
   };
 }
 

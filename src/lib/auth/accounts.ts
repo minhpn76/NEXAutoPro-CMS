@@ -11,6 +11,7 @@ import { normalizeEmail } from "../fields";
 import { hashPassword, verifyPassword } from "./password";
 import { revokeSessions } from "./tokens";
 import type { DeviceInfo } from "../devices";
+import { resolveCountry } from "../countries";
 
 /** Creates a user, retrying on the (rare) referral code collision. */
 export async function createUser(data: Omit<Prisma.UserCreateInput, "referralCode">): Promise<User> {
@@ -36,13 +37,14 @@ async function sendOtpQuietly(email: string, purpose: "REGISTER" | "RESET", loca
   }
 }
 
-export async function register(email: string, password: string, acceptedTerms: boolean, locale: string) {
+export async function register(email: string, password: string, acceptedTerms: boolean, locale: string, country?: string) {
   if (!acceptedTerms) throw new ApiError("accept_terms");
   const existing = await liveUser(email);
   if (existing?.emailVerifiedAt) throw new ApiError("email_taken");
   const passwordHash = await hashPassword(password);
-  if (existing) await prisma.user.update({ where: { id: existing.id }, data: { passwordHash, locale } });
-  else await createUser({ email, passwordHash, locale, displayName: email.split("@")[0] });
+  const countryCode = (await resolveCountry(country)).code;
+  if (existing) await prisma.user.update({ where: { id: existing.id }, data: { passwordHash, locale, country: countryCode } });
+  else await createUser({ email, passwordHash, locale, country: countryCode, displayName: email.split("@")[0] });
   await sendOtp(email, "REGISTER", locale);
 }
 
@@ -128,6 +130,7 @@ export async function signInWithGoogle(idToken: string, device: DeviceInfo, loca
   } else {
     user = await createUser({
       email, googleSub: google.sub, emailVerifiedAt: new Date(), locale, displayName: google.name ?? email.split("@")[0],
+      country: (await resolveCountry(device.country)).code,
     });
     await startTrial(prisma, user.id);
   }

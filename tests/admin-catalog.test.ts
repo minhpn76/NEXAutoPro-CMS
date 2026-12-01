@@ -13,9 +13,9 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => (jar.cookie 
 
 const NAMES = { vi: "1 tuần", en: "1 week", th: "1 สัปดาห์", lo: "1 ອາທິດ" };
 
-test("a plan saved with a THB price is offered in Thai", async () => {
-  await savePlan("admin-1", { code: "week", name: NAMES, days: 7, active: true, sort: 0, prices: [{ currency: "THB", amount: 99 }] });
-  const plans = await listPlans("THB", "th");
+test("a plan priced in Thailand is offered there, in baht and Thai", async () => {
+  await savePlan("admin-1", { code: "week", name: NAMES, days: 7, active: true, sort: 0, prices: [{ country: "TH", amount: 99 }] });
+  const plans = await listPlans("TH", "th");
   expect(plans).toEqual([expect.objectContaining({ name: "1 สัปดาห์", days: 7, price: { amount: 99, currency: "THB" } })]);
   expect(await prisma.auditLog.count({ where: { action: "plan.save" } })).toBe(1);
 });
@@ -24,9 +24,9 @@ test("saving replaces the prices; every language needs a name", async () => {
   const month = await prisma.plan.findUniqueOrThrow({ where: { code: "month" } });
   await savePlan("admin-1", {
     id: month.id, code: "month", name: { vi: "1 tháng", en: "1 month", th: "1 เดือน", lo: "1 ເດືອນ" }, days: 30, active: true, sort: 1,
-    prices: [{ currency: "USD", amount: 299 }],
+    prices: [{ country: "LA", amount: 39000 }],
   });
-  expect((await prisma.planPrice.findMany({ where: { planId: month.id } })).map((p) => p.currency)).toEqual(["USD"]);
+  expect((await prisma.planPrice.findMany({ where: { planId: month.id } })).map((p) => p.countryCode)).toEqual(["LA"]);
   await expect(savePlan("admin-1", { code: "x", name: { ...NAMES, lo: "" }, days: 7, active: true, sort: 0, prices: [] }))
     .rejects.toThrow("Cần tên gói cho cả 4 ngôn ngữ");
   await expect(savePlan("admin-1", { code: "y", name: NAMES, days: 0, active: true, sort: 0, prices: [] })).rejects.toThrow();
@@ -45,7 +45,7 @@ test("orders can be filtered by status", async () => {
   const user = await prisma.user.findUniqueOrThrow({ where: { email: "a@b.co" } });
   const month = await prisma.plan.findUniqueOrThrow({ where: { code: "month" } });
   for (const status of ["PENDING", "PAID", "PAID"] as const) {
-    await prisma.order.create({ data: { userId: user.id, planId: month.id, currency: "VND", amount: 59000n, status, expiresAt: new Date() } });
+    await prisma.order.create({ data: { userId: user.id, planId: month.id, country: "VN", currency: "VND", amount: 59000n, status, expiresAt: new Date() } });
   }
   expect((await listOrders({ status: "PAID" })).total).toBe(2);
   expect((await listOrders({})).total).toBe(3);

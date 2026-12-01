@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { prisma } from "../db";
-import { CURRENCIES } from "../billing";
 import { audit } from "../audit";
 
 const name = z.string().trim().min(1, { error: "Cần tên gói cho cả 4 ngôn ngữ" });
@@ -13,8 +12,8 @@ export const planSchema = z.object({
   days: z.number().int().refine((d) => d === -1 || d > 0, { error: "Số ngày phải lớn hơn 0 (hoặc vĩnh viễn)" }),
   active: z.boolean(),
   sort: z.number().int(),
-  prices: z.array(z.object({ currency: z.enum(CURRENCIES), amount: z.number().int().min(0, { error: "Giá không được âm" }) }))
-    .refine((p) => new Set(p.map((x) => x.currency)).size === p.length, { error: "Mỗi loại tiền một giá" }),
+  prices: z.array(z.object({ country: z.string().regex(/^[A-Z]{2}$/), amount: z.number().int().min(0, { error: "Giá không được âm" }) }))
+    .refine((p) => new Set(p.map((x) => x.country)).size === p.length, { error: "Mỗi nước một giá" }),
 });
 
 export type PlanInput = z.input<typeof planSchema>;
@@ -23,7 +22,7 @@ export type PlanInput = z.input<typeof planSchema>;
 export async function savePlan(adminId: string, input: PlanInput) {
   const p = planSchema.parse(input);
   const data = { code: p.code, name: p.name, days: p.days, active: p.active, sort: p.sort };
-  const prices = p.prices.map((x) => ({ currency: x.currency, amount: BigInt(x.amount) }));
+  const prices = p.prices.map((x) => ({ countryCode: x.country, amount: BigInt(x.amount) }));
   const plan = await prisma.$transaction(async (tx) => {
     const saved = p.id ? await tx.plan.update({ where: { id: p.id }, data }) : await tx.plan.create({ data });
     await tx.planPrice.deleteMany({ where: { planId: saved.id } });
@@ -34,7 +33,7 @@ export async function savePlan(adminId: string, input: PlanInput) {
   return plan;
 }
 
-export const allPlans = () => prisma.plan.findMany({ include: { prices: true, _count: { select: { orders: true } } }, orderBy: { sort: "asc" } });
+export const allPlans = () => prisma.plan.findMany({ include: { prices: { include: { country: true } }, _count: { select: { orders: true } } }, orderBy: { sort: "asc" } });
 
 export async function listOrders({ status, page = 1, pageSize = 25 }: { status?: OrderStatus; page?: number; pageSize?: number }) {
   const where: Prisma.OrderWhereInput = status ? { status } : {};

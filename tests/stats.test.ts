@@ -27,9 +27,9 @@ test("overview counts users by licence state, revenue by currency, sign-up metho
   const month = await prisma.plan.findUniqueOrThrow({ where: { code: "month" } });
   const year = await prisma.plan.findUniqueOrThrow({ where: { code: "year" } });
   for (const [plan, amount] of [[month, 59000n], [year, 399000n]] as const) {
-    await prisma.order.create({ data: { userId: t1.id, planId: plan.id, currency: "VND", amount, status: "PAID", paidAt: new Date(), expiresAt: new Date() } });
+    await prisma.order.create({ data: { userId: t1.id, planId: plan.id, country: "VN", currency: "VND", amount, status: "PAID", paidAt: new Date(), expiresAt: new Date() } });
   }
-  await prisma.order.create({ data: { userId: t1.id, planId: month.id, currency: "VND", amount: 59000n, expiresAt: new Date() } });
+  await prisma.order.create({ data: { userId: t1.id, planId: month.id, country: "VN", currency: "VND", amount: 59000n, expiresAt: new Date() } });
   await prisma.device.create({ data: { userId: t1.id, androidIdHash: "d1" } });
 
   const o = await overview();

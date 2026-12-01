@@ -18,20 +18,20 @@ afterEach(() => vi.unstubAllEnvs());
 const licenseOf = async (email: string) =>
   prisma.license.findFirstOrThrow({ where: { user: { email } } });
 const monthId = async () => (await prisma.plan.findUniqueOrThrow({ where: { code: "month" } })).id;
-const orderFor = async (token: string, currency = "VND") =>
-  (await call(createOrder, { token, body: { planId: await monthId(), currency } })).json;
+const orderFor = async (token: string, country = "VN") =>
+  (await call(createOrder, { token, body: { planId: await monthId(), country } })).json;
 
-test("plans in the caller's currency and language", async () => {
-  const res = await call(plans, { method: "GET", query: "?currency=VND", locale: "vi" });
+test("plans in the country's currency and the caller's language", async () => {
+  const res = await call(plans, { method: "GET", query: "?country=VN", locale: "vi" });
   expect(res.status).toBe(200);
   expect(res.json).toHaveLength(3);
   expect(res.json[0]).toEqual({ id: await monthId(), name: "1 tháng", days: 30, price: { amount: 59000, currency: "VND" } });
-  expect((await call(plans, { method: "GET", query: "?currency=THB", locale: "th" })).json).toEqual([]);
+  expect((await call(plans, { method: "GET", query: "?country=TH", locale: "th" })).json).toEqual([]);
 });
 
-test("a plan without a price in that currency cannot be ordered", async () => {
+test("a plan without a price in that country cannot be ordered", async () => {
   const auth = await registerVerified("a@b.co");
-  const res = await call(createOrder, { token: auth.accessToken, body: { planId: await monthId(), currency: "THB" } });
+  const res = await call(createOrder, { token: auth.accessToken, body: { planId: await monthId(), country: "TH" } });
   expect(res.json).toEqual({ error: "plan_unavailable" });
 });
 

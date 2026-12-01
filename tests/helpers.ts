@@ -11,6 +11,8 @@ export interface CallOptions {
   params?: Record<string, string>;
   ip?: string;
   query?: string;
+  /** X-Country, the app's SIM guess */
+  country?: string;
 }
 
 /** Calls a route handler the way the app would: JSON body, device headers, Bearer token. */
@@ -18,6 +20,7 @@ export async function call(handler: Handler, o: CallOptions = {}) {
   const headers: Record<string, string> = { "content-type": "application/json", "x-forwarded-for": o.ip ?? "1.2.3.4" };
   if (o.deviceId !== null) headers["x-device-id"] = o.deviceId ?? "dev-1";
   headers["x-app-version"] = "0.1.0";
+  if (o.country) headers["x-country"] = o.country;
   headers["accept-language"] = o.locale ?? "en";
   if (o.token) headers.authorization = `Bearer ${o.token}`;
   const req = new Request(`http://test/api${o.query ?? ""}`, {

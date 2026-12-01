@@ -6,13 +6,20 @@ const PLANS = [
   { code: "lifetime", days: -1, sort: 3, vnd: 799_000n, name: { vi: "Vĩnh viễn", en: "Lifetime", th: "ตลอดชีพ", lo: "ຕະຫຼອດຊີບ" } },
 ];
 
-/** The starting plans (VND only; prices in other currencies are set in the CMS). Leaves existing plans alone. */
+const COUNTRIES = [
+  { code: "VN", name: "Việt Nam", currency: "VND" as const, isDefault: true, sort: 1 },
+  { code: "TH", name: "ประเทศไทย", currency: "THB" as const, isDefault: false, sort: 2 },
+  { code: "LA", name: "ລາວ", currency: "LAK" as const, isDefault: false, sort: 3 },
+];
+
+/** The starting countries and plans (priced in Vietnam only; other countries are priced in the CMS). Leaves existing rows alone. */
 export async function seedPlans(prisma: PrismaClient) {
+  for (const c of COUNTRIES) await prisma.country.upsert({ where: { code: c.code }, update: {}, create: c });
   for (const p of PLANS) {
     await prisma.plan.upsert({
       where: { code: p.code },
       update: {},
-      create: { code: p.code, days: p.days, sort: p.sort, name: p.name, prices: { create: { currency: "VND", amount: p.vnd } } },
+      create: { code: p.code, days: p.days, sort: p.sort, name: p.name, prices: { create: { countryCode: "VN", amount: p.vnd } } },
     });
   }
 }

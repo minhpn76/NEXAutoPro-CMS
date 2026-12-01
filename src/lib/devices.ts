@@ -6,6 +6,8 @@ export const MAX_DEVICES = 2;
 export interface DeviceInfo {
   deviceId: string;
   appVersion?: string;
+  /** The app's guess from the SIM (ISO code), for new accounts */
+  country?: string;
 }
 
 /** The device row for a sign-in: a known device is just touched; a new one needs a free place (2 per account). */

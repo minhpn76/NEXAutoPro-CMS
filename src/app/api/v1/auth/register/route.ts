@@ -11,6 +11,7 @@ export const POST = route(async (req) => {
   // Each call mails someone: cap it per network address, not only per e-mail
   rateLimit(`register:${clientIp(req)}`, 10, 60_000);
   const { email, password, acceptedTerms } = await body(req, schema);
-  await register(email, password, acceptedTerms === true, localeOf(req));
+  const country = req.headers.get("x-country") ?? undefined;
+  await register(email, password, acceptedTerms === true, localeOf(req), country);
   return accepted({ status: "needs_otp" });
 });

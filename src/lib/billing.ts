@@ -4,6 +4,7 @@ import { ApiError } from "./http";
 import { DAY_MS, grantDays } from "./license";
 import { rewardReferrer } from "./referral";
 import { audit } from "./audit";
+import { resolveCountry } from "./countries";
 
 export const CURRENCIES = ["VND", "THB", "LAK", "USD"] as const;
 const ORDER_LIFE_MS = 24 * 3_600_000;
@@ -11,25 +12,35 @@ const ORDER_LIFE_MS = 24 * 3_600_000;
 type PlanName = Record<string, string>;
 const nameIn = (name: unknown, locale: string) => (name as PlanName)[locale] ?? (name as PlanName).en ?? "";
 
-/** Active plans that have a price in [currency], named in [locale]. */
-export async function listPlans(currency: Currency, locale: string) {
+/** Active plans sold in [countryCode] (an unknown or switched-off country means the default one), named in [locale]. */
+export async function listPlans(countryCode: string | null | undefined, locale: string) {
+  const country = await resolveCountry(countryCode);
   const plans = await prisma.plan.findMany({
-    where: { active: true, prices: { some: { currency } } },
-    include: { prices: { where: { currency } } },
+    where: { active: true, prices: { some: { countryCode: country.code } } },
+    include: { prices: { where: { countryCode: country.code } } },
     orderBy: { sort: "asc" },
   });
-  return plans.map((p) => ({ id: p.id, name: nameIn(p.name, locale), days: p.days, price: { amount: Number(p.prices[0].amount), currency } }));
+  return plans.map((p) => ({
+    id: p.id, name: nameIn(p.name, locale), days: p.days, price: { amount: Number(p.prices[0].amount), currency: country.currency },
+  }));
 }
 
-export const orderDto = (o: { id: string; amount: bigint; currency: Currency; status: string; expiresAt: Date }) => ({
-  id: o.id, amount: Number(o.amount), currency: o.currency, status: o.status.toLowerCase(), expiresAt: o.expiresAt.getTime(),
+export const orderDto = (o: { id: string; amount: bigint; currency: Currency; country: string; status: string; expiresAt: Date }) => ({
+  id: o.id, amount: Number(o.amount), currency: o.currency, country: o.country, status: o.status.toLowerCase(), expiresAt: o.expiresAt.getTime(),
 });
 
-export async function createOrder(userId: string, planId: string, currency: Currency) {
-  const price = await prisma.planPrice.findFirst({ where: { planId, currency, plan: { active: true } } });
+/** An order priced in [countryCode], which must be an active country selling the plan. */
+export async function createOrder(userId: string, planId: string, countryCode: string) {
+  const price = await prisma.planPrice.findFirst({
+    where: { planId, countryCode: countryCode.trim().toUpperCase(), plan: { active: true }, country: { active: true } },
+    include: { country: true },
+  });
   if (!price) throw new ApiError("plan_unavailable");
   return prisma.order.create({
-    data: { userId, planId, currency, amount: price.amount, expiresAt: new Date(Date.now() + ORDER_LIFE_MS) },
+    data: {
+      userId, planId, country: price.countryCode, currency: price.country.currency, amount: price.amount,
+      expiresAt: new Date(Date.now() + ORDER_LIFE_MS),
+    },
   });
 }
 
