@@ -1,0 +1,191 @@
+// NEXAuto accounts, licences, plans and orders. Design: docs/superpowers/specs/2026-12-01-cms-backend-design.md
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OtpPurpose {
+  REGISTER
+  RESET
+}
+
+enum Currency {
+  VND
+  THB
+  LAK
+  USD
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+  REFUNDED
+}
+
+enum RewardSource {
+  ORDER
+  CODE
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String?
+  emailVerifiedAt DateTime?
+  displayName     String
+  googleSub       String?   @unique
+  referralCode    String    @unique
+  referredById    String?
+  role            Role      @default(USER)
+  locale          String    @default("en")
+  blockedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+
+  referredBy User?     @relation("Referrals", fields: [referredById], references: [id])
+  referrals  User[]    @relation("Referrals")
+  license    License?
+  sessions   Session[]
+  devices    Device[]
+  orders     Order[]
+}
+
+model EmailOtp {
+  id         String     @id @default(cuid())
+  email      String
+  purpose    OtpPurpose
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int        @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([email, purpose])
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  userId      String
+  deviceId    String
+  refreshHash String    @unique
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime  @default(now())
+  revokedAt   DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Device {
+  id            String    @id @default(cuid())
+  userId        String
+  androidIdHash String
+  model         String?
+  appVersion    String?
+  firstSeen     DateTime  @default(now())
+  lastSeen      DateTime  @default(now())
+  revokedAt     DateTime?
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, androidIdHash])
+  @@index([androidIdHash])
+}
+
+model License {
+  userId         String    @id
+  expiresAt      DateTime?
+  lifetime       Boolean   @default(false)
+  vip            Boolean   @default(false)
+  trialStartedAt DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Plan {
+  id     String  @id @default(cuid())
+  code   String  @unique
+  /// {vi, en, th, lo}
+  name   Json
+  /// -1 = lifetime
+  days   Int
+  active Boolean @default(true)
+  sort   Int     @default(0)
+
+  prices PlanPrice[]
+  orders Order[]
+}
+
+model PlanPrice {
+  planId   String
+  currency Currency
+  /// Smallest unit: whole VND/THB/LAK, US cents
+  amount   BigInt
+
+  plan Plan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@id([planId, currency])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  userId          String
+  planId          String
+  currency        Currency
+  amount          BigInt
+  provider        String      @default("mock")
+  status          OrderStatus @default(PENDING)
+  createdAt       DateTime    @default(now())
+  paidAt          DateTime?
+  expiresAt       DateTime
+  markedByAdminId String?
+
+  user User @relation(fields: [userId], references: [id])
+  plan Plan @relation(fields: [planId], references: [id])
+
+  @@index([status, createdAt])
+}
+
+model ActivationCode {
+  code         String    @id
+  days         Int
+  createdById  String
+  usedByUserId String?
+  usedDeviceId String?
+  usedAt       DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model ReferralReward {
+  id          String       @id @default(cuid())
+  referrerId  String
+  refereeId   String
+  source      RewardSource
+  sourceId    String
+  daysAwarded Int
+  createdAt   DateTime     @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
