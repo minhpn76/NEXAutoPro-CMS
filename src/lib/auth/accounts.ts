@@ -10,6 +10,7 @@ import { verifyGoogleIdToken } from "./google";
 import { normalizeEmail } from "../fields";
 import { hashPassword, verifyPassword } from "./password";
 import { revokeSessions } from "./tokens";
+import type { DeviceInfo } from "../devices";
 
 /** Creates a user, retrying on the (rare) referral code collision. */
 export async function createUser(data: Omit<Prisma.UserCreateInput, "referralCode">): Promise<User> {
@@ -45,7 +46,7 @@ export async function register(email: string, password: string, acceptedTerms: b
   await sendOtp(email, "REGISTER", locale);
 }
 
-export async function verifyRegistration(email: string, code: string, deviceId: string) {
+export async function verifyRegistration(email: string, code: string, device: DeviceInfo) {
   await checkOtp(email, "REGISTER", code);
   const user = await liveUser(email);
   if (!user) throw new ApiError("no_account");
@@ -55,12 +56,12 @@ export async function verifyRegistration(email: string, code: string, deviceId: 
       await startTrial(tx, user.id);
     });
   }
-  return authResponse(user.id, deviceId);
+  return authResponse(user.id, device);
 }
 
 export type LoginResult = { needsOtp: true } | ({ needsOtp: false } & Awaited<ReturnType<typeof authResponse>>);
 
-export async function login(email: string, password: string, deviceId: string, locale: string): Promise<LoginResult> {
+export async function login(email: string, password: string, device: DeviceInfo, locale: string): Promise<LoginResult> {
   const user = await liveUser(email);
   if (!user) throw new ApiError("no_account");
   if (!user.passwordHash || !(await verifyPassword(user.passwordHash, password))) throw new ApiError("wrong_credentials");
@@ -69,7 +70,7 @@ export async function login(email: string, password: string, deviceId: string, l
     await sendOtpQuietly(email, "REGISTER", locale);
     return { needsOtp: true };
   }
-  return { needsOtp: false, ...(await authResponse(user.id, deviceId)) };
+  return { needsOtp: false, ...(await authResponse(user.id, device)) };
 }
 
 /** Always quiet about whether the account exists. */
@@ -109,7 +110,7 @@ export async function deleteAccount(userId: string) {
  * Google sign-in: the same Google account → the same user; a Google e-mail already registered with a password joins
  * that account (Google has verified the address); otherwise a new account with its trial.
  */
-export async function signInWithGoogle(idToken: string, deviceId: string, locale: string) {
+export async function signInWithGoogle(idToken: string, device: DeviceInfo, locale: string) {
   const google = await verifyGoogleIdToken(idToken);
   if (!google.emailVerified) throw new ApiError("google_rejected", 401);
   const email = normalizeEmail(google.email);
@@ -130,5 +131,5 @@ export async function signInWithGoogle(idToken: string, deviceId: string, locale
     });
     await startTrial(prisma, user.id);
   }
-  return authResponse(user.id, deviceId);
+  return authResponse(user.id, device);
 }

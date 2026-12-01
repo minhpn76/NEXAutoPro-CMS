@@ -8,10 +8,10 @@ import { login } from "@/lib/auth/accounts";
 const schema = z.object({ email: emailField, password: z.string({ error: "wrong_credentials" }) });
 
 export const POST = route(async (req) => {
-  const { deviceId, locale } = deviceFrom(req);
+  const device = deviceFrom(req);
   const { email, password } = await body(req, schema);
   rateLimit(`login:${clientIp(req)}:${email}`, 10, 60_000);
-  const result = await login(email, password, deviceId, locale);
+  const result = await login(email, password, device, device.locale);
   if (result.needsOtp) return accepted({ status: "needs_otp" });
   const { needsOtp: _, ...auth } = result;
   return auth;

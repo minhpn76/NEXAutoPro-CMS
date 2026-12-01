@@ -7,7 +7,7 @@ import { verifyRegistration } from "@/lib/auth/accounts";
 const schema = z.object({ email: emailField, code: z.string({ error: "otp_format" }) });
 
 export const POST = route(async (req) => {
-  const { deviceId } = deviceFrom(req);
+  const device = deviceFrom(req);
   const { email, code } = await body(req, schema);
-  return verifyRegistration(email, code, deviceId);
+  return verifyRegistration(email, code, device);
 });

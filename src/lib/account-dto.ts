@@ -1,6 +1,8 @@
 import type { License, User } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { issueSession } from "./auth/tokens";
+import { attachDevice, type DeviceInfo } from "./devices";
+import { signLicenseToken } from "./license";
 
 /** What the app's `Account` holds. `expiresAt` in ms, null for a lifetime licence. */
 export interface AccountDto {
@@ -28,8 +30,16 @@ export async function accountOf(userId: string): Promise<AccountDto> {
   return toAccountDto(user, user.license);
 }
 
-/** The answer to every sign-in: a new session and the account. */
-export async function authResponse(userId: string, deviceId: string) {
-  const tokens = await issueSession(userId, deviceId);
-  return { ...tokens, account: await accountOf(userId) };
+/** The account plus a fresh licence token for the device with row id [deviceRowId]. */
+export async function licenseBundle(userId: string, deviceRowId: string) {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { license: true, referredBy: true } });
+  const device = await prisma.device.findUniqueOrThrow({ where: { id: deviceRowId } });
+  return { account: toAccountDto(user, user.license), licenseToken: await signLicenseToken(userId, user.license, device.androidIdHash) };
+}
+
+/** The answer to every sign-in: the device takes its place, a new session, the account and its licence token. */
+export async function authResponse(userId: string, info: DeviceInfo) {
+  const device = await attachDevice(userId, info);
+  const tokens = await issueSession(userId, device.id);
+  return { ...tokens, ...(await licenseBundle(userId, device.id)) };
 }
