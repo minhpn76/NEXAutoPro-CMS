@@ -3,8 +3,15 @@ import { ApiError } from "../http";
 
 const client = new OAuth2Client();
 
+export interface GoogleIdentity {
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+  name?: string;
+}
+
 /** Checks the app's Google ID token (signature, issuer, audience = our Web client id). */
-export async function verifyGoogleIdToken(idToken: string) {
+export async function verifyGoogleIdToken(idToken: string): Promise<GoogleIdentity> {
   const audience = process.env.GOOGLE_WEB_CLIENT_ID;
   if (!audience) throw new ApiError("google_not_configured", 503);
   try {
