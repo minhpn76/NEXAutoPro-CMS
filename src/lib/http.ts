@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation";
 import { ZodError, type z } from "zod";
 
 /** An error the app understands: `{"error": code}` with an HTTP status. Codes map to the app's `err_*` strings. */
@@ -16,6 +17,8 @@ export function route(handler: (req: Request, ctx: Ctx) => Promise<Response | ob
       const result = await handler(req, ctx);
       return result instanceof Response ? result : Response.json(result);
     } catch (e) {
+      // Next's own signals (prerender bail-out, redirects) must pass through
+      unstable_rethrow(e);
       if (e instanceof ApiError) return Response.json({ error: e.code }, { status: e.status });
       if (e instanceof ZodError) return Response.json({ error: e.issues[0]?.message ?? "invalid" }, { status: 400 });
       console.error(e);
