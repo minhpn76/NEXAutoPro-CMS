@@ -80,3 +80,11 @@ test("GET /license returns the account and a fresh token", async () => {
   expect(res.json.account.email).toBe("a@b.co");
   expect(res.json.licenseToken).toBeTruthy();
 });
+
+test("signing out frees the device's place", async () => {
+  const { POST: logout } = await import("@/app/api/v1/auth/logout/route");
+  const first = await registerVerified("a@b.co", "secret1", "dev-1");
+  await call(login, { body: { email: "a@b.co", password: "secret1" }, deviceId: "dev-2" });
+  expect((await call(logout, { token: first.accessToken })).status).toBe(204);
+  expect((await call(login, { body: { email: "a@b.co", password: "secret1" }, deviceId: "dev-3" })).status).toBe(200);
+});
