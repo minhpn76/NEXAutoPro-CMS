@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChartNoAxesCombined, KeyRound, LogOut, Package, Receipt, ScrollText, Users } from "lucide-react";
+import { ChartNoAxesCombined, Globe, KeyRound, LogOut, Package, Receipt, ScrollText, Users } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu, SidebarMenuButton,
   SidebarMenuItem,
@@ -12,6 +12,7 @@ import { signOut } from "@/app/admin/login/actions";
 const NAV = [
   { href: "/admin", label: "Tổng quan", icon: ChartNoAxesCombined },
   { href: "/admin/users", label: "Người dùng", icon: Users },
+  { href: "/admin/countries", label: "Quốc gia", icon: Globe },
   { href: "/admin/plans", label: "Gói", icon: Package },
   { href: "/admin/orders", label: "Đơn hàng", icon: Receipt },
   { href: "/admin/codes", label: "Mã kích hoạt", icon: KeyRound },

@@ -45,7 +45,19 @@ export async function overview(now = new Date()) {
   const referrerEmails = new Map(
     (await prisma.user.findMany({ where: { id: { in: referrers.map((r) => r.referredById!) } } })).map((u) => [u.id, u.email]),
   );
+  const [countries, usersByCountry, revenueByCountry] = await Promise.all([
+    prisma.country.findMany({ orderBy: [{ sort: "asc" }, { code: "asc" }] }),
+    prisma.user.groupBy({ by: ["country"], where: users, _count: { _all: true } }),
+    prisma.order.groupBy({ by: ["country", "currency"], where: { status: "PAID" }, _sum: { amount: true } }),
+  ]);
+  const byCountry = countries.map((c) => ({
+    country: c.code,
+    name: c.name,
+    users: usersByCountry.find((u) => u.country === c.code)?._count._all ?? 0,
+    revenue: revenueByCountry.filter((r) => r.country === c.code).map((r) => ({ currency: r.currency, amount: Number(r._sum.amount ?? 0) })),
+  }));
   return {
+    byCountry,
     totalUsers, newToday: sum(1), new7d: sum(7), new30d: sum(30),
     trial, vipActive, lifetime, expired, activeDevices7d, paidOrders,
     revenue: revenue.map((r) => ({ currency: r.currency, amount: Number(r._sum.amount ?? 0) })),

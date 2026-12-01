@@ -8,9 +8,10 @@ import { NumberDialog } from "@/components/admin/number-dialog";
 import { PageTitle } from "@/components/admin/page-title";
 import { prisma } from "@/lib/db";
 import { userDetail } from "@/lib/admin/users";
-import { ORDER_STATUS, planName, userBadge } from "@/lib/admin/labels";
+import { flag, ORDER_STATUS, planName, userBadge } from "@/lib/admin/labels";
 import { formatDate, formatMoney } from "@/lib/format";
-import { addDaysAction, blockAction, lifetimeAction, revokeDeviceAction } from "../actions";
+import { addDaysAction, blockAction, countryAction, lifetimeAction, revokeDeviceAction } from "../actions";
+import { CountrySelect } from "@/components/admin/country-select";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -24,7 +25,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 export default async function UserPage({ params }: PageProps<"/admin/users/[id]">) {
   const { id } = await params;
   if (!(await prisma.user.findUnique({ where: { id }, select: { id: true } }))) notFound();
-  const u = await userDetail(id);
+  const [u, countries] = await Promise.all([userDetail(id), prisma.country.findMany({ orderBy: [{ sort: "asc" }, { code: "asc" }] })]);
   const badge = userBadge(u.license, u.blockedAt);
   const devices = u.devices.filter((d) => !d.revokedAt);
   return (
@@ -59,6 +60,10 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
               <Row label="Bắt đầu dùng thử">{formatDate(u.license?.trialStartedAt)}</Row>
               <Row label="Mã giới thiệu">{u.referralCode}</Row>
               <Row label="Được giới thiệu bởi">{u.referredBy?.email ?? "—"}</Row>
+              <Row label="Quốc gia">
+                <CountrySelect value={u.country ?? ""} countries={countries.map((c) => ({ code: c.code, label: `${flag(c.code)} ${c.name}` }))}
+                  action={countryAction.bind(null, u.id)} />
+              </Row>
               <Row label="Ngôn ngữ">{u.locale}</Row>
             </CardContent>
           </Card>
@@ -93,12 +98,13 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
           <Card>
             <CardContent>
               <Table>
-                <TableHeader><TableRow><TableHead>Gói</TableHead><TableHead>Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead>Tạo lúc</TableHead><TableHead>Thanh toán</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Gói</TableHead><TableHead>Nước</TableHead><TableHead>Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead>Tạo lúc</TableHead><TableHead>Thanh toán</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {u.orders.length === 0 && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Chưa có đơn.</TableCell></TableRow>}
+                  {u.orders.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">Chưa có đơn.</TableCell></TableRow>}
                   {u.orders.map((o) => (
                     <TableRow key={o.id}>
                       <TableCell>{planName(o.plan.name)}</TableCell>
+                      <TableCell>{flag(o.country)}</TableCell>
                       <TableCell className="tabular-nums">{formatMoney(Number(o.amount), o.currency)}</TableCell>
                       <TableCell><Badge variant={ORDER_STATUS[o.status].variant}>{ORDER_STATUS[o.status].label}</Badge></TableCell>
                       <TableCell>{formatDate(o.createdAt)}</TableCell>

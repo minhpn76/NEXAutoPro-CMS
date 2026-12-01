@@ -1,7 +1,7 @@
 "use server";
 
 import { adminAction } from "@/lib/admin/action";
-import { addDays, adminRevokeDevice, grantLifetime, setBlocked } from "@/lib/admin/users";
+import { addDays, adminRevokeDevice, grantLifetime, setBlocked, setUserCountry } from "@/lib/admin/users";
 
 const path = (id: string) => `/admin/users/${id}`;
 
@@ -13,3 +13,5 @@ export const blockAction = async (userId: string, blocked: boolean) =>
   adminAction(path(userId), blocked ? "Đã khóa tài khoản" : "Đã mở khóa", (admin) => setBlocked(admin, userId, blocked));
 export const revokeDeviceAction = async (userId: string, deviceId: string) =>
   adminAction(path(userId), "Đã gỡ thiết bị", (admin) => adminRevokeDevice(admin, userId, deviceId));
+export const countryAction = async (userId: string, code: string) =>
+  adminAction(path(userId), "Đã đổi quốc gia", (admin) => setUserCountry(admin, userId, code));

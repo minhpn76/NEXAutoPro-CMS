@@ -5,6 +5,7 @@ import { PageTitle } from "@/components/admin/page-title";
 import { StatCard } from "@/components/admin/stat-card";
 import { overview } from "@/lib/stats";
 import { formatMoney } from "@/lib/format";
+import { flag } from "@/lib/admin/labels";
 
 const num = (n: number) => n.toLocaleString("vi-VN");
 
@@ -41,6 +42,24 @@ export default async function OverviewPage() {
           <CardContent><DayChart data={o.paidByDay} label="Đơn" color="var(--chart-4)" /></CardContent>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <CardHeader><CardTitle>Theo quốc gia</CardTitle><CardDescription>Người dùng theo nước của tài khoản, doanh thu theo nước lúc mua</CardDescription></CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader><TableRow><TableHead>Nước</TableHead><TableHead className="text-right">Người dùng</TableHead><TableHead className="text-right">Doanh thu</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {o.byCountry.map((c) => (
+                <TableRow key={c.country}>
+                  <TableCell>{flag(c.country)} {c.name}</TableCell>
+                  <TableCell className="text-right tabular-nums">{num(c.users)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{c.revenue.length ? c.revenue.map((r) => formatMoney(r.amount, r.currency)).join(" · ") : "—"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card>

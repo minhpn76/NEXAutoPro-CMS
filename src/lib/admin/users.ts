@@ -4,6 +4,7 @@ import { grantDays } from "../license";
 import { revokeDevice } from "../devices";
 import { revokeSessions } from "../auth/tokens";
 import { audit } from "../audit";
+import { ApiError } from "../http";
 
 export type UserStatus = "trial" | "vip" | "lifetime" | "expired" | "blocked";
 
@@ -19,10 +20,13 @@ function statusWhere(status: UserStatus | undefined, now: Date): Prisma.UserWher
 }
 
 /** App users (not admins, not deleted), newest first, searched by e-mail. */
-export async function listUsers({ q, status, page = 1, pageSize = 25 }: { q?: string; status?: UserStatus; page?: number; pageSize?: number } = {}) {
+export async function listUsers(
+  { q, status, country, page = 1, pageSize = 25 }: { q?: string; status?: UserStatus; country?: string; page?: number; pageSize?: number } = {},
+) {
   const where: Prisma.UserWhereInput = {
     deletedAt: null, role: "USER",
     ...(q && { email: { contains: q.trim(), mode: "insensitive" } }),
+    ...(country && { country }),
     ...statusWhere(status, new Date()),
   };
   const [rows, total] = await Promise.all([
@@ -64,6 +68,14 @@ export async function setBlocked(adminId: string, userId: string, blocked: boole
   await prisma.user.update({ where: { id: userId }, data: { blockedAt: blocked ? new Date() : null } });
   if (blocked) await revokeSessions(userId);
   await audit(adminId, blocked ? "user.block" : "user.unblock", userId);
+}
+
+/** Moves a user to another market (their plans and prices); the country must exist. */
+export async function setUserCountry(adminId: string, userId: string, code: string) {
+  if (!(await prisma.country.findUnique({ where: { code } }))) throw new ApiError("country_invalid");
+  const before = await prisma.user.update({ where: { id: userId }, data: { country: code }, select: { country: true } });
+  await audit(adminId, "user.country", userId, { country: code });
+  return before;
 }
 
 export async function adminRevokeDevice(adminId: string, userId: string, deviceId: string) {

@@ -8,7 +8,7 @@ import { ActionButton } from "@/components/admin/action-button";
 import { PageTitle } from "@/components/admin/page-title";
 import { Pager } from "@/components/admin/pager";
 import { listOrders } from "@/lib/admin/plans";
-import { ORDER_STATUS, planName } from "@/lib/admin/labels";
+import { flag, ORDER_STATUS, planName } from "@/lib/admin/labels";
 import { formatDate, formatMoney } from "@/lib/format";
 import { cancelAction, markPaidAction, refundAction } from "./actions";
 
@@ -33,14 +33,15 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
           </div>
           <Table>
             <TableHeader>
-              <TableRow><TableHead>Người dùng</TableHead><TableHead>Gói</TableHead><TableHead>Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead>Tạo lúc</TableHead><TableHead>Thanh toán</TableHead><TableHead /></TableRow>
+              <TableRow><TableHead>Người dùng</TableHead><TableHead>Gói</TableHead><TableHead>Nước</TableHead><TableHead>Số tiền</TableHead><TableHead>Trạng thái</TableHead><TableHead>Tạo lúc</TableHead><TableHead>Thanh toán</TableHead><TableHead /></TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 && <TableRow><TableCell colSpan={7} className="text-muted-foreground">Không có đơn.</TableCell></TableRow>}
+              {rows.length === 0 && <TableRow><TableCell colSpan={8} className="text-muted-foreground">Không có đơn.</TableCell></TableRow>}
               {rows.map((o) => (
                 <TableRow key={o.id}>
                   <TableCell><Link className="hover:underline" href={`/admin/users/${o.user.id}`}>{o.user.email}</Link></TableCell>
                   <TableCell>{planName(o.plan.name)}</TableCell>
+                  <TableCell>{flag(o.country)}</TableCell>
                   <TableCell className="tabular-nums">{formatMoney(Number(o.amount), o.currency)}</TableCell>
                   <TableCell><Badge variant={ORDER_STATUS[o.status].variant}>{ORDER_STATUS[o.status].label}</Badge></TableCell>
                   <TableCell>{formatDate(o.createdAt)}</TableCell>

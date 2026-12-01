@@ -22,3 +22,7 @@ export const ORDER_STATUS: Record<string, { label: string; variant: Variant }> =
 
 export const planName = (name: unknown) => (name as Record<string, string>).vi ?? (name as Record<string, string>).en ?? "";
 export const daysLabel = (days: number) => (days === -1 ? "Vĩnh viễn" : `${days} ngày`);
+
+/** The flag emoji of an ISO country code (VN → 🇻🇳). */
+export const flag = (code: string | null | undefined) =>
+  code && /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((ch) => 0x1f1a5 + ch.charCodeAt(0))) : "🏳️";
