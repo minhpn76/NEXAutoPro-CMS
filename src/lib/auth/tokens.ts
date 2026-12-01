@@ -36,10 +36,11 @@ export async function rotateRefresh(token: string) {
     await prisma.session.updateMany({ where: { previousHash: hash, revokedAt: null }, data: { revokedAt: new Date() } });
     throw new ApiError("signed_out", 401);
   }
+  // Blocked first: blocking also revokes the sessions, and the app should say why it was signed out
+  if (session.user.blockedAt && !session.user.deletedAt) throw new ApiError("account_blocked", 403);
   if (session.revokedAt || session.createdAt.getTime() < Date.now() - REFRESH_DAYS * 86_400_000 || session.user.deletedAt) {
     throw new ApiError("signed_out", 401);
   }
-  if (session.user.blockedAt) throw new ApiError("account_blocked", 403);
   const refreshToken = randomBytes(32).toString("base64url");
   await prisma.session.update({
     where: { id: session.id },
