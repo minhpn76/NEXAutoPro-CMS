@@ -10,7 +10,9 @@ import { formatMoney } from "@/lib/format";
 
 export default async function PlansPage() {
   const [plans, countryRows] = await Promise.all([allPlans(), allCountries()]);
-  const countries = countryRows.map((c) => ({ code: c.code, name: c.name, currency: c.currency, active: c.active }));
+  // Switched-off countries only while some plan still has a price there
+  const countries = countryRows.filter((c) => c.active || c._count.prices > 0)
+    .map((c) => ({ code: c.code, name: c.name, currency: c.currency, active: c.active }));
   return (
     <>
       <PageTitle title="Gói" description="Gói bán trong app. Mỗi nước một giá theo loại tiền của nước đó; nước không có giá thì không bán gói đó.">

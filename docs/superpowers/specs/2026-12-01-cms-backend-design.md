@@ -151,3 +151,9 @@ Người dùng duyệt: mỗi nước có bộ gói, giá và loại tiền riê
 - **CMS**: trang Quốc gia; form gói nhập giá theo nước; Người dùng có cột/lọc quốc gia và đổi quốc gia; Tổng quan có người dùng
   và doanh thu theo nước.
 - **Dữ liệu cũ**: giá VND → VN, THB → TH, LAK → LA, USD bỏ; tài khoản cũ → VN; đơn cũ → nước theo loại tiền.
+
+## 13. Bổ sung 2026-12-01: chỉ Thái Lan và Lào; trang Doanh thu
+
+- Không bán ở Việt Nam: seed chỉ có Thái Lan (mặc định) và Lào, 3 gói có giá tạm ở cả hai nước (sửa trong CMS).
+- Trang **Doanh thu**: tổng tiền đã thu theo từng loại tiền (từ trước tới nay, hôm nay, 7 ngày, tháng này, số đơn, đã hoàn
+  tiền), theo nước và gói, 12 tháng gần nhất. Không cộng gộp các loại tiền (chưa có tỷ giá).

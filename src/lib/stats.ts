@@ -51,13 +51,15 @@ export async function overview(now = new Date()) {
     prisma.order.groupBy({ by: ["country", "currency"], where: { status: "PAID" }, _sum: { amount: true } }),
   ]);
   const byCountry = countries.map((c) => ({
+    active: c.active,
     country: c.code,
     name: c.name,
     users: usersByCountry.find((u) => u.country === c.code)?._count._all ?? 0,
     revenue: revenueByCountry.filter((r) => r.country === c.code).map((r) => ({ currency: r.currency, amount: Number(r._sum.amount ?? 0) })),
   }));
   return {
-    byCountry,
+    // Switched-off countries only while they still have users or money
+    byCountry: byCountry.filter((c) => c.active || c.users > 0 || c.revenue.length > 0).map(({ active: _, ...rest }) => rest),
     totalUsers, newToday: sum(1), new7d: sum(7), new30d: sum(30),
     trial, vipActive, lifetime, expired, activeDevices7d, paidOrders,
     revenue: revenue.map((r) => ({ currency: r.currency, amount: Number(r._sum.amount ?? 0) })),

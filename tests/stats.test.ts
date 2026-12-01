@@ -26,10 +26,10 @@ test("overview counts users by licence state, revenue by currency, sign-up metho
   await user("gone@x.co", { expiresAt: new Date(now + DAY) }, { deletedAt: new Date() });
   const month = await prisma.plan.findUniqueOrThrow({ where: { code: "month" } });
   const year = await prisma.plan.findUniqueOrThrow({ where: { code: "year" } });
-  for (const [plan, amount] of [[month, 59000n], [year, 399000n]] as const) {
-    await prisma.order.create({ data: { userId: t1.id, planId: plan.id, country: "VN", currency: "VND", amount, status: "PAID", paidAt: new Date(), expiresAt: new Date() } });
+  for (const [plan, amount] of [[month, 99n], [year, 690n]] as const) {
+    await prisma.order.create({ data: { userId: t1.id, planId: plan.id, country: "TH", currency: "THB", amount, status: "PAID", paidAt: new Date(), expiresAt: new Date() } });
   }
-  await prisma.order.create({ data: { userId: t1.id, planId: month.id, country: "VN", currency: "VND", amount: 59000n, expiresAt: new Date() } });
+  await prisma.order.create({ data: { userId: t1.id, planId: month.id, country: "TH", currency: "THB", amount: 99n, expiresAt: new Date() } });
   await prisma.device.create({ data: { userId: t1.id, androidIdHash: "d1" } });
 
   const o = await overview();
@@ -37,7 +37,7 @@ test("overview counts users by licence state, revenue by currency, sign-up metho
     totalUsers: 5, newToday: 3, new7d: 3, new30d: 4,
     trial: 2, vipActive: 1, lifetime: 1, expired: 1,
     activeDevices7d: 1, paidOrders: 2,
-    revenue: [{ currency: "VND", amount: 458000 }],
+    revenue: [{ currency: "THB", amount: 789 }],
     byMethod: { email: 4, google: 1 },
     topReferrers: [{ email: "t1@x.co", count: 1 }],
   });

@@ -18,20 +18,22 @@ afterEach(() => vi.unstubAllEnvs());
 const licenseOf = async (email: string) =>
   prisma.license.findFirstOrThrow({ where: { user: { email } } });
 const monthId = async () => (await prisma.plan.findUniqueOrThrow({ where: { code: "month" } })).id;
-const orderFor = async (token: string, country = "VN") =>
+const orderFor = async (token: string, country = "TH") =>
   (await call(createOrder, { token, body: { planId: await monthId(), country } })).json;
 
 test("plans in the country's currency and the caller's language", async () => {
-  const res = await call(plans, { method: "GET", query: "?country=VN", locale: "vi" });
+  const res = await call(plans, { method: "GET", query: "?country=TH", locale: "vi" });
   expect(res.status).toBe(200);
   expect(res.json).toHaveLength(3);
-  expect(res.json[0]).toEqual({ id: await monthId(), name: "1 tháng", days: 30, price: { amount: 59000, currency: "VND" } });
-  expect((await call(plans, { method: "GET", query: "?country=TH", locale: "th" })).json).toEqual([]);
+  expect(res.json[0]).toEqual({ id: await monthId(), name: "1 tháng", days: 30, price: { amount: 99, currency: "THB" } });
+  await prisma.planPrice.deleteMany({ where: { countryCode: "LA" } });
+  expect((await call(plans, { method: "GET", query: "?country=LA", locale: "lo" })).json).toEqual([]);
 });
 
 test("a plan without a price in that country cannot be ordered", async () => {
   const auth = await registerVerified("a@b.co");
-  const res = await call(createOrder, { token: auth.accessToken, body: { planId: await monthId(), country: "TH" } });
+  await prisma.planPrice.deleteMany({ where: { countryCode: "LA" } });
+  const res = await call(createOrder, { token: auth.accessToken, body: { planId: await monthId(), country: "LA" } });
   expect(res.json).toEqual({ error: "plan_unavailable" });
 });
 
@@ -39,7 +41,7 @@ test("mock payment adds the plan's days once, even when paid twice at the same t
   const auth = await registerVerified("a@b.co");
   const before = (await licenseOf("a@b.co")).expiresAt!.getTime();
   const order = await orderFor(auth.accessToken);
-  expect(order).toMatchObject({ amount: 59000, currency: "VND", status: "pending" });
+  expect(order).toMatchObject({ amount: 99, currency: "THB", status: "pending" });
   await Promise.all([markPaid(order.id), markPaid(order.id)]);
   const res = await call(mockPay, { token: auth.accessToken, params: { id: order.id } });
   expect(res.status).toBe(200);

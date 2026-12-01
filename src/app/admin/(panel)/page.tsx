@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DayChart } from "@/components/admin/day-chart";
@@ -63,7 +64,7 @@ export default async function OverviewPage() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle>Doanh thu</CardTitle><CardDescription>Theo loại tiền</CardDescription></CardHeader>
+          <CardHeader><CardTitle>Doanh thu</CardTitle><CardDescription>Tổng đã thu theo loại tiền · <Link className="underline" href="/admin/revenue">chi tiết</Link></CardDescription></CardHeader>
           <CardContent className="grid gap-2">
             {o.revenue.length === 0 && <p className="text-sm text-muted-foreground">Chưa có đơn nào.</p>}
             {o.revenue.map((r) => (

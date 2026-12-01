@@ -21,9 +21,12 @@ npm run dev                               # http://localhost:3000/admin
 
 With `MAIL_DRIVER=console` the OTP mails are printed in the `npm run dev` terminal.
 
-Markets: **Quốc gia** in the CMS lists the countries (code, name, currency, on/off, one default). A plan is sold in a
+Markets: Thailand (default) and Laos; Vietnam is not sold in. **Quốc gia** in the CMS lists the countries (code, name, currency, on/off, one default). A plan is sold in a
 country when it has a price there. The app sends its SIM country as `X-Country`; a new account is filed under it (an
 unknown or switched-off country means the default one), and the buyer can pick another country when buying.
+
+**Doanh thu** sums the money collected per currency (paid orders; refunds apart): all time, today, 7 days, this month,
+per country and plan, and the last 12 months. Currencies are never added together (no exchange rates).
 
 After a schema change, restart `npm run dev`: it keeps the old Prisma client in memory.
 
