@@ -6,6 +6,8 @@ import { authResponse } from "../account-dto";
 import { startTrial } from "../license";
 import { newReferralCode } from "./codes";
 import { checkOtp, sendOtp } from "./otp";
+import { verifyGoogleIdToken } from "./google";
+import { normalizeEmail } from "../fields";
 import { hashPassword, verifyPassword } from "./password";
 import { revokeSessions } from "./tokens";
 
@@ -101,4 +103,32 @@ export async function deleteAccount(userId: string) {
     prisma.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
     prisma.device.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: now } }),
   ]);
+}
+
+/**
+ * Google sign-in: the same Google account → the same user; a Google e-mail already registered with a password joins
+ * that account (Google has verified the address); otherwise a new account with its trial.
+ */
+export async function signInWithGoogle(idToken: string, deviceId: string, locale: string) {
+  const google = await verifyGoogleIdToken(idToken);
+  if (!google.emailVerified) throw new ApiError("google_rejected", 401);
+  const email = normalizeEmail(google.email);
+  let user = (await prisma.user.findFirst({ where: { googleSub: google.sub, deletedAt: null } })) ?? (await liveUser(email));
+  if (user?.blockedAt) throw new ApiError("account_blocked", 403);
+  if (user) {
+    const linked = user;
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: linked.id },
+        data: { googleSub: google.sub, emailVerifiedAt: linked.emailVerifiedAt ?? new Date() },
+      });
+      await startTrial(tx, linked.id);
+    });
+  } else {
+    user = await createUser({
+      email, googleSub: google.sub, emailVerifiedAt: new Date(), locale, displayName: google.name ?? email.split("@")[0],
+    });
+    await startTrial(prisma, user.id);
+  }
+  return authResponse(user.id, deviceId);
 }
