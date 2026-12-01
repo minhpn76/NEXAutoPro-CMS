@@ -30,7 +30,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1">
               {FILTERS.map(([s, label]) => (
-                <Button key={label} size="sm" variant={s === status ? "default" : "ghost"} render={<Link href={link(s)} />}>{label}</Button>
+                <Button nativeButton={false} key={label} size="sm" variant={s === status ? "default" : "ghost"} render={<Link href={link(s)} />}>{label}</Button>
               ))}
             </div>
             <form className="flex gap-2">

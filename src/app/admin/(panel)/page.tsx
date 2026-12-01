@@ -38,7 +38,7 @@ export default async function OverviewPage() {
             <CardTitle>Đơn đã thanh toán</CardTitle>
             <CardDescription>30 ngày qua</CardDescription>
           </CardHeader>
-          <CardContent><DayChart data={o.paidByDay} label="Đơn" color="var(--chart-2)" /></CardContent>
+          <CardContent><DayChart data={o.paidByDay} label="Đơn" color="var(--chart-4)" /></CardContent>
         </Card>
       </div>
 

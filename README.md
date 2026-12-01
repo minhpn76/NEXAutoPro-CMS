@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NEXAuto CMS
 
-## Getting Started
+Backend and admin site for the NEXAuto Pro app: accounts (e-mail + OTP, Google), licences, plans, mock payments,
+activation codes, referrals, and a CMS with stats. Next.js 16 (App Router), Prisma 7 + PostgreSQL 16, shadcn/ui.
 
-First, run the development server:
+- Design: `docs/superpowers/specs/2026-12-01-cms-backend-design.md`
+- API contract (paths, bodies, error codes): `NEXAuto-Pro-V2/docs/BACKEND_PLAN.md` §4, with the changes in the design doc §6.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run it
+
+```sh
+docker compose up -d                      # Postgres on localhost:5433 (+ the nexauto_test database)
+cp .env.example .env                      # then fill in:
+npm run gen:license-key                   #   paste the two LICENSE_* lines into .env
+openssl rand -base64 48                   #   twice: JWT_SECRET, ADMIN_SESSION_SECRET
+npm install                               # also generates the Prisma client
+npx prisma migrate deploy
+npm run db:seed                           # plans + the admin from ADMIN_EMAIL / ADMIN_PASSWORD
+npm run dev                               # http://localhost:3000/admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+With `MAIL_DRIVER=console` the OTP mails are printed in the `npm run dev` terminal.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Tests
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm test` (Vitest, against the `nexauto_test` database; migrations are applied before the run).
 
-## Learn More
+## Schema changes
 
-To learn more about Next.js, take a look at the following resources:
+`scripts/migrate.sh <name>` writes a migration from the schema diff and applies it (`prisma migrate dev` refuses to run
+without a terminal).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Path | What |
+|---|---|
+| `src/app/api/v1/` | The app's API (route handlers, thin) |
+| `src/app/admin/` | The CMS (login, then the `(panel)` pages) |
+| `src/lib/` | All the logic: `auth/` (accounts, OTP, tokens, Google), `license`, `devices`, `billing`, `codes`, `referral`, `stats`, `admin/` |
+| `src/proxy.ts` | Keeps `/admin/*` behind the admin cookie |
+| `prisma/` | Schema, migrations, seed |
+| `tests/` | API and logic tests |
