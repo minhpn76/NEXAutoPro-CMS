@@ -155,3 +155,13 @@ test("deleting the account signs out everywhere and frees nothing to log in with
   expect(user.deletedAt).not.toBeNull();
   expect(await prisma.session.count({ where: { userId: user.id, revokedAt: null } })).toBe(0);
 });
+
+test("one address cannot register accounts without limit", async () => {
+  for (let i = 0; i < 10; i++) {
+    expect((await call(register, { body: { email: `u${i}@b.co`, password: "secret1", acceptedTerms: true }, ip: "9.9.9.9" })).status).toBe(202);
+  }
+  const res = await call(register, { body: { email: "u10@b.co", password: "secret1", acceptedTerms: true }, ip: "9.9.9.9" });
+  expect(res.status).toBe(429);
+  expect(res.json).toEqual({ error: "rate_limited" });
+  expect((await call(register, { body: { email: "x@b.co", password: "secret1", acceptedTerms: true }, ip: "8.8.8.8" })).status).toBe(202);
+});

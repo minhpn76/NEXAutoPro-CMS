@@ -1,6 +1,7 @@
 import { beforeEach } from "vitest";
 import { prisma } from "@/lib/db";
 import { seedPlans } from "@/lib/seed";
+import { resetRateLimits } from "@/lib/ratelimit";
 
 /** Empties every table and puts the seed plans back, so each test starts from the same state. */
 export async function resetDb() {
@@ -10,4 +11,7 @@ export async function resetDb() {
   await seedPlans(prisma);
 }
 
-beforeEach(resetDb);
+beforeEach(async () => {
+  resetRateLimits();
+  await resetDb();
+});
