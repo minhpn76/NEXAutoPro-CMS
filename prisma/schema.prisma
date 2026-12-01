@@ -80,6 +80,8 @@ model Session {
   userId      String
   deviceId    String
   refreshHash String    @unique
+  /// The token this one replaced: seeing it again means it was stolen, the session is revoked
+  previousHash String?  @unique
   createdAt   DateTime  @default(now())
   lastUsedAt  DateTime  @default(now())
   revokedAt   DateTime?
