@@ -136,3 +136,18 @@ Phiên đăng nhập, token bản quyền (Ed25519, offline, ân hạn 3 ngày),
 - Cấu trúc thư mục bên trong Next.js. Giao diện chi tiết của từng trang CMS, miễn là dùng component shadcn.
 - Cách chia Prisma migration. Tên biến môi trường phụ.
 - Rate limit cụ thể cho các endpoint ngoài OTP và đăng nhập.
+
+## 12. Bổ sung 2026-12-01: gói theo quốc gia
+
+Người dùng duyệt: mỗi nước có bộ gói, giá và loại tiền riêng.
+
+- **Quốc gia** (CMS quản lý): mã ISO 2 chữ (VN, TH, LA…), tên bản địa, loại tiền, bật/tắt, một nước mặc định, thứ tự.
+- **Giá gói theo nước**: một dòng giá cho mỗi (gói, nước); loại tiền lấy theo nước. Nước không có giá thì gói không bán ở đó.
+- **Nước của tài khoản**: lúc tạo tài khoản (email hoặc Google), app gửi nước đoán theo SIM (`X-Country`): SIM → mạng đang
+  bắt → ngôn ngữ app; nước không có/không bật thì lấy nước mặc định. Admin đổi được trong CMS.
+- **Khi mua gói**: màn Gia hạn có hàng chọn quốc gia (các nước đang bật), chọn sẵn nước của tài khoản; gói và giá theo nước
+  đang chọn; đơn hàng lưu nước và loại tiền lúc mua. Người dùng chọn nước khác được (người dùng chấp nhận).
+- **Màn đăng nhập không đổi.** Thay cho "loại tiền theo ngôn ngữ app" trước đây.
+- **CMS**: trang Quốc gia; form gói nhập giá theo nước; Người dùng có cột/lọc quốc gia và đổi quốc gia; Tổng quan có người dùng
+  và doanh thu theo nước.
+- **Dữ liệu cũ**: giá VND → VN, THB → TH, LAK → LA, USD bỏ; tài khoản cũ → VN; đơn cũ → nước theo loại tiền.
