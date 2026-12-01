@@ -21,6 +21,12 @@ npm run dev                               # http://localhost:3000/admin
 
 With `MAIL_DRIVER=console` the OTP mails are printed in the `npm run dev` terminal.
 
+Markets: **Quốc gia** in the CMS lists the countries (code, name, currency, on/off, one default). A plan is sold in a
+country when it has a price there. The app sends its SIM country as `X-Country`; a new account is filed under it (an
+unknown or switched-off country means the default one), and the buyer can pick another country when buying.
+
+After a schema change, restart `npm run dev`: it keeps the old Prisma client in memory.
+
 ## Tests
 
 `npm test` (Vitest, against the `nexauto_test` database; migrations are applied before the run).
