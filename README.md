@@ -40,3 +40,17 @@ without a terminal).
 | `src/proxy.ts` | Keeps `/admin/*` behind the admin cookie |
 | `prisma/` | Schema, migrations, seed |
 | `tests/` | API and logic tests |
+
+## The app (NEXAuto Pro V2)
+
+The app talks to this API when its `local.properties` (never committed) has:
+
+```properties
+API_BASE_URL=http://10.0.2.2:3000/api/v1        # the emulator's name for this computer; a real host in production
+LICENSE_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----\n…  # LICENSE_PUBLIC_KEY from .env, as is
+GOOGLE_WEB_CLIENT_ID=…                           # same as here; empty = Google sign-in says it is not available
+```
+
+Debug builds allow plain HTTP to `10.0.2.2` and `localhost` only. Without `API_BASE_URL` the app keeps its built-in mock.
+Google sign-in also needs an Android OAuth client in Google Cloud for the package (`com.nexautopro.v2`, `.web`) and
+the signing key's SHA-1.
