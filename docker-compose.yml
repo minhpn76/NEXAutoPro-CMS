@@ -1,6 +1,8 @@
 services:
   db:
     image: postgres:16
+    # Comes back with Docker after a restart of the computer
+    restart: unless-stopped
     environment:
       POSTGRES_USER: nexauto
       POSTGRES_PASSWORD: nexauto
